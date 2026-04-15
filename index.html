@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="mg">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+  <meta name="theme-color" content="#1a0a00"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Sikidy"/>
+  <meta name="description" content="Sikidy Fito Sivy — Fijerena ny lasa sy ny hoavy"/>
+  <title>Sikidy Fito Sivy</title>
+  <link rel="manifest" href="manifest.json"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;background:#1a0a00;color:#f5f0e8;font-family:Georgia,serif;
+      background-image:radial-gradient(ellipse at top,#3d1500 0%,#1a0a00 70%);
+      padding:16px 8px;padding-bottom:40px;}
+    h1{font-size:22px;color:#d4a017;letter-spacing:3px;text-shadow:0 0 12px #d4a01788;margin:0}
+    .sub{font-size:11px;color:#8a7060;letter-spacing:2px;margin-top:4px}
+    .divider{height:1px;background:linear-gradient(to right,transparent,#d4a017,transparent);
+      margin:12px auto;max-width:300px}
+    header{text-align:center;margin-bottom:24px}
+    .icon{font-size:32px;margin-bottom:4px}
+    textarea{width:100%;min-height:100px;background:#2d1200;border:1px solid #d4a01766;
+      border-radius:8px;color:#f5f0e8;padding:12px;font-size:14px;font-family:Georgia,serif;
+      resize:vertical;outline:none}
+    .btn{background:#c0392b;color:#fff;border:none;border-radius:8px;padding:10px 24px;
+      font-size:14px;font-weight:bold;cursor:pointer;letter-spacing:1px;
+      box-shadow:0 2px 8px #c0392b88;transition:all .2s;font-family:Georgia,serif}
+    .btn:disabled{background:#555;opacity:.6;cursor:not-allowed;box-shadow:none}
+    .btn.green{background:#1a5c1a;box-shadow:0 2px 8px #1a5c1a88}
+    .btn.gray{background:#555;box-shadow:none}
+    .btn.dark-red{background:#8B0000;box-shadow:0 2px 8px #8B000088}
+    .card{background:#2d1200;border:1px solid #d4a01744;border-radius:10px;padding:12px;margin-bottom:14px;text-align:center}
+    .card .label{font-size:10px;color:#8a7060;margin-bottom:4px}
+    .card .q{font-style:italic;font-size:13px}
+    .badge{display:inline-block;padding:4px 14px;border-radius:20px;font-size:12px;text-align:center}
+    .badge.ok{background:#1a5c1a;color:#7fff7f;border:1px solid #2d9e2d}
+    .badge.ko{background:#5c1a1a;color:#ff9999;border:1px solid #9e2d2d}
+    .section-label{font-size:10px;color:#8a7060;text-align:center;margin-bottom:6px;letter-spacing:2px}
+    .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:4px}
+    .cell{background:#2d1200;border:1px solid #4a2800;border-radius:8px;padding:6px 4px;
+      text-align:center;transition:all .3s}
+    .cell.hl{background:#3d1f00;border-color:#d4a017;box-shadow:0 0 8px #d4a01755}
+    .cell .cname{font-size:9px;color:#d4a017;font-weight:bold;margin-bottom:4px;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cell .graines{display:flex;justify-content:center;gap:3px;min-height:18px}
+    .dot{width:14px;height:14px;border-radius:50%;background:#d4a017;
+      box-shadow:0 0 4px #d4a01799;display:inline-block}
+    .interp-box{background:#2d1200;border:1px solid #d4a01766;border-radius:12px;
+      padding:16px;margin-top:20px}
+    .interp-title{font-size:12px;color:#d4a017;letter-spacing:2px;margin-bottom:12px;text-align:center}
+    .interp-text{line-height:1.8;font-size:14px;white-space:pre-wrap;color:#f5f0e8}
+    .loading{text-align:center;color:#8a7060;padding:20px;font-size:14px}
+    .loading .emo{font-size:24px;margin-bottom:8px}
+    .btns{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+    .step-q p{color:#d4a017;font-size:13px;text-align:center;margin-bottom:16px;letter-spacing:1px}
+    .container{max-width:600px;margin:0 auto}
+    footer{text-align:center;margin-top:24px;font-size:10px;color:#4a3020}
+    .tries{margin-top:12px;font-size:11px;color:#8a7060;text-align:center}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🪬</div>
+  <h1>SIKIDY FITO SIVY</h1>
+  <div class="sub">FIJERENA NY LASA SY NY HOAVY</div>
+  <div class="divider"></div>
+</header>
+
+<div class="container" id="app"></div>
+<footer>Sikidy Fito Sivy • Fomban-drazana Malagasy</footer>
+
+<script>
+const TOP = ["Talé","Betsimisay","Fiainana","Trano","Lalana","Mady","Bilady","Fahavalo"];
+const BOT = ["Fahasivy","Ombiasy","Sidilahy","Sidivavy","Razana","Tsiny","Abidy","Zanahary"];
+const BOT_DISPLAY = [...BOT].reverse();
+const ALL = [...TOP, ...BOT];
+
+let state = { step:"q", q:"", g:{}, valid:false, tries:0, interp:"", loading:false, animating:false };
+
+function render() {
+  const app = document.getElementById("app");
+  const s = state;
+
+  if (s.step === "q") {
+    app.innerHTML = `
+      <div class="step-q">
+        <p>Mametraha ny fanontanianao amin'ny Sikidy</p>
+        <textarea id="qtext" placeholder="Soratao eto ny fanontaniana...">${s.q}</textarea>
+        <div style="text-align:center;margin-top:16px">
+          <button class="btn" id="btnStart" ${s.q.trim().length<3?"disabled":""}>
+            Manomboka ny Sikidy →
+          </button>
+        </div>
+      </div>`;
+    document.getElementById("qtext").addEventListener("input", e => {
+      state.q = e.target.value;
+      document.getElementById("btnStart").disabled = e.target.value.trim().length < 3;
+    });
+    document.getElementById("btnStart").addEventListener("click", () => {
+      state.step = "tirage"; render();
+    });
+  }
+
+  else if (s.step === "tirage") {
+    app.innerHTML = `
+      <div class="card"><div class="label">FANONTANIANA</div><div class="q">"${s.q}"</div></div>
+      <p style="color:#d4a017;font-size:13px;margin-bottom:20px;text-align:center">
+        Tsindrio ny bokotra hanao ny tirage ny Sikidy
+      </p>
+      <div style="text-align:center">
+        <button class="btn dark-red" id="btnTirage" ${s.animating?"disabled":""}>
+          ${s.animating?"⏳ Miasa...":"🎲 Manao Tirage"}
+        </button>
+      </div>
+      ${s.tries>0?`<div class="tries">Isan'ny tirage: ${s.tries}</div>`:""}`;
+    document.getElementById("btnTirage").addEventListener("click", doTirage);
+  }
+
+  else if (s.step === "result" || s.step === "interp") {
+    const c2 = Object.values(s.g).filter(v=>v===2).length;
+    const c1 = Object.values(s.g).filter(v=>v===1).length;
+    let html = `
+      <div class="card"><div class="label">FANONTANIANA</div><div class="q">"${s.q}"</div></div>
+      <div style="text-align:center;margin-bottom:12px">
+        <span class="badge ${s.valid?"ok":"ko"}">
+          ${s.valid?"✓":"✗"} ${s.valid?"Mety":"Tsy mety"} — ${c2}×(••) + ${c1}×(•) — 
+          ${s.valid?"Miresaka ny Sikidy":"Averina"}
+        </span>
+      </div>
+      <div class="section-label">← AMBONY (ANKAVIA → ANKAVANANA) →</div>
+      <div class="grid">${TOP.map(n=>cellHTML(n,s.g[n])).join("")}</div>
+      <div class="divider"></div>
+      <div class="section-label">← AMBANY (ANKAVANANA → ANKAVIA) →</div>
+      <div class="grid">${BOT_DISPLAY.map(n=>cellHTML(n,s.g[n])).join("")}</div>`;
+
+    if (s.step === "result") {
+      html += `<div class="btns">
+        ${!s.valid?`<button class="btn dark-red" id="btnRetry">🎲 Averina</button>`:""}
+        ${s.valid?`<button class="btn green" id="btnInterp">🪬 Ampiresaho ny Sikidy</button>`:""}
+        <button class="btn gray" id="btnReset">↩ Fanontaniana vaovao</button>
+      </div>`;
+    }
+
+    if (s.step === "interp") {
+      html += `<div class="interp-box">
+        <div class="interp-title">🪬 TENIN'NY SIKIDY</div>
+        ${s.loading
+          ? `<div class="loading"><div class="emo">✨</div>Miresaka ny razana...</div>`
+          : `<div class="interp-text">${s.interp}</div>
+             <div style="text-align:center;margin-top:16px">
+               <button class="btn gray" id="btnReset">↩ Fanontaniana vaovao</button>
+             </div>`
+        }
+      </div>`;
+    }
+
+    app.innerHTML = html;
+    document.getElementById("btnReset")?.addEventListener("click", reset);
+    document.getElementById("btnRetry")?.addEventListener("click", doTirage);
+    document.getElementById("btnInterp")?.addEventListener("click", getInterp);
+  }
+}
+
+function cellHTML(name, val) {
+  let graines = "";
+  if (val === 1) graines = `<span class="dot"></span>`;
+  else if (val === 2) graines = `<span class="dot"></span><span class="dot"></span>`;
+  return `<div class="cell">
+    <div class="cname">${name}</div>
+    <div class="graines">${graines}</div>
+  </div>`;
+}
+
+function doTirage() {
+  state.animating = true; render();
+  setTimeout(() => {
+    let ng = {};
+    for (const n of ALL) ng[n] = Math.random()<0.5?1:2;
+    const c1 = Object.values(ng).filter(v=>v===1).length;
+    const c2 = Object.values(ng).filter(v=>v===2).length;
+    const ok = (c2===9&&c1===7)||(c2===7&&c1===9);
+    state.g = ng; state.valid = ok; state.tries++;
+    state.animating = false; state.step = "result";
+    render();
+  }, 800);
+}
+
+async function getInterp() {
+  state.step = "interp"; state.loading = true; render();
+  const topD = TOP.map(n=>`${n}:${state.g[n]===1?"•":"••"}`).join(", ");
+  const botD = BOT.map(n=>`${n}:${state.g[n]===1?"•":"••"}`).join(", ");
+  const prompt = `Ianao dia ombiasy Malagasy mahay ny Sikidy Fito Sivy.
+Fanontaniana: "${state.q}"
+Tableau ny Sikidy:
+Ambony (ankavia→ankavanana): ${topD}
+Ambany (ankavanana→ankavia): ${botD}
+Ny (•) tokana = lahy = mifandraika amin'ny lasa na zavatra mafy.
+Ny (••) roa = vavy = mifandraika amin'ny hoavy na fanantenana.
+Manazava ny valiny amin'ny fomban-drazana Malagasy. Resaho ny toerana manan-danja (2 na 3), ny lasa sy ny hoavy mifandraika amin'ny fanontaniana. Mifidy teny mahery fo sy feno hevitra. Amin'ny teny Malagasy ihany.`;
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,
+        messages:[{role:"user",content:prompt}]})
+    });
+    const d = await r.json();
+    state.interp = d.content.map(i=>i.text||"").join("");
+  } catch { state.interp = "Nisy olana. Andramo indray."; }
+  state.loading = false; render();
+}
+
+function reset() {
+  state = { step:"q", q:"", g:{}, valid:false, tries:0, interp:"", loading:false, animating:false };
+  render();
+}
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  const sw = `
+    const CACHE = 'sikidy-v1';
+    self.addEventListener('install', e => e.waitUntil(
+      caches.open(CACHE).then(c => c.addAll(['./', './index.html']))
+    ));
+    self.addEventListener('fetch', e => e.respondWith(
+      caches.match(e.request).then(r => r || fetch(e.request))
+    ));
+  `;
+  const blob = new Blob([sw], {type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob));
+}
+
+render();
+</script>
+</body>
+</html>
